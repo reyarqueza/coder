@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 
 type DashboardGroupMenuProps = {
   mode: SessionMode;
-  onSelect: (groupId: QuestionGroupId) => void;
+  onSelect: (groupId: QuestionGroupId, mode: SessionMode) => void;
   onBack: () => void;
 };
 
@@ -55,7 +55,7 @@ export function DashboardGroupMenu({
       moveSelection(1);
     } else if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      onSelect(groups[selectedIndex].id);
+      onSelect(groups[selectedIndex].id, mode);
     }
   }
 
@@ -87,7 +87,7 @@ export function DashboardGroupMenu({
               key={group.id}
               role="option"
               aria-selected={isSelected}
-              onClick={() => onSelect(group.id)}
+              onClick={() => onSelect(group.id, mode)}
               onMouseEnter={() => setSelectedIndex(index)}
               className={cn(
                 "cursor-pointer rounded-lg border px-4 py-3 transition-colors",
