@@ -45,6 +45,7 @@ function DashboardContent({ initialChallengeMinutes }: DashboardPageClientProps)
   const [correctCount, setCorrectCount] = useState(0);
   const [challengeFailed, setChallengeFailed] = useState(false);
   const [setupActive, setSetupActive] = useState(false);
+  const [promptCollapsed, setPromptCollapsed] = useState(false);
 
   const selectedGroup = selectedGroupId
     ? getQuestionGroupById(selectedGroupId)
@@ -58,10 +59,12 @@ function DashboardContent({ initialChallengeMinutes }: DashboardPageClientProps)
 
   function handleSelectMode(mode: SessionMode) {
     setSessionMode(mode);
+    setSelectedGroupId(null);
     setMenuStep("group");
   }
 
-  function handleSelectGroup(groupId: QuestionGroupId) {
+  function handleSelectGroup(groupId: QuestionGroupId, mode: SessionMode) {
+    setSessionMode(mode);
     setSelectedGroupId(groupId);
     setSetupActive(isReactAppGroup(groupId));
     setPhase("quiz");
@@ -74,6 +77,7 @@ function DashboardContent({ initialChallengeMinutes }: DashboardPageClientProps)
     setStarted(false);
     setChallengeFailed(false);
     setSetupActive(false);
+    setPromptCollapsed(false);
   }
 
   function handleBackToMenu() {
@@ -87,6 +91,7 @@ function DashboardContent({ initialChallengeMinutes }: DashboardPageClientProps)
   function handleBackToModeSelection() {
     setMenuStep("mode");
     setSessionMode(null);
+    setSelectedGroupId(null);
   }
 
   function handlePlayAgain() {
@@ -115,11 +120,20 @@ function DashboardContent({ initialChallengeMinutes }: DashboardPageClientProps)
             onChooseGroup={handleBackToMenu}
           />
         ) : selectedGroupId && sessionMode === "practice" ? (
-          <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,45vh)_minmax(0,1fr)] overflow-hidden">
+          <div
+            className={cn(
+              "grid min-h-0 flex-1 overflow-hidden",
+              promptCollapsed
+                ? "grid-rows-[auto_minmax(0,1fr)]"
+                : "grid-rows-[minmax(0,45vh)_minmax(0,1fr)]",
+            )}
+          >
             <div className="flex min-h-0 flex-col overflow-hidden border-b p-4">
               <DashboardPracticeToolbar
                 key={`${selectedGroupId}-${quizKey}`}
                 groupId={selectedGroupId}
+                promptCollapsed={promptCollapsed}
+                onPromptCollapsedChange={setPromptCollapsed}
                 onSetupActiveChange={setSetupActive}
                 onBackToMenu={handleBackToMenu}
               />
@@ -136,7 +150,9 @@ function DashboardContent({ initialChallengeMinutes }: DashboardPageClientProps)
               "grid min-h-0 flex-1 overflow-hidden",
               challengeFailed
                 ? "grid-rows-[minmax(0,1fr)]"
-                : "grid-rows-[minmax(0,45vh)_minmax(0,1fr)]",
+                : promptCollapsed
+                  ? "grid-rows-[auto_minmax(0,1fr)]"
+                  : "grid-rows-[minmax(0,45vh)_minmax(0,1fr)]",
             )}
           >
             <div className="flex min-h-0 flex-col overflow-hidden border-b p-4">
@@ -145,6 +161,8 @@ function DashboardContent({ initialChallengeMinutes }: DashboardPageClientProps)
                 groupId={selectedGroupId}
                 initialChallengeMinutes={initialChallengeMinutes}
                 started={started}
+                promptCollapsed={promptCollapsed}
+                onPromptCollapsedChange={setPromptCollapsed}
                 onStartedChange={setStarted}
                 onCorrect={() => setCorrectCount((current) => current + 1)}
                 onShowResults={() => setPhase("results")}

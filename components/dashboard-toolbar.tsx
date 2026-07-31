@@ -9,6 +9,8 @@ import { DashboardMusicPlayer } from "@/components/dashboard-music-player";
 import { DashboardQuestionPrompt } from "@/components/dashboard-question-prompt";
 import { DashboardGroupSetup } from "@/components/dashboard-group-setup";
 import { DashboardQuestionSolutionReveal } from "@/components/dashboard-question-solution-reveal";
+import { DashboardPromptCollapseToggle } from "@/components/dashboard-prompt-collapse-toggle";
+import { DashboardSessionModeBadge } from "@/components/dashboard-session-mode-badge";
 import { FieldSet } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { pressStart2P } from "@/lib/fonts/press-start-2p";
@@ -43,6 +45,8 @@ type DashboardToolbarProps = {
   onShowResults: () => void;
   onFailedChange?: (failed: boolean) => void;
   onSetupActiveChange?: (active: boolean) => void;
+  promptCollapsed?: boolean;
+  onPromptCollapsedChange?: (collapsed: boolean) => void;
 };
 
 export function DashboardToolbar({
@@ -54,6 +58,8 @@ export function DashboardToolbar({
   onShowResults,
   onFailedChange,
   onSetupActiveChange,
+  promptCollapsed = false,
+  onPromptCollapsedChange,
 }: DashboardToolbarProps) {
   const { workspaceReady } = useWorkspaceReady();
   const { webcontainer, status, setSelectedPath, refreshFiles } =
@@ -213,36 +219,45 @@ export function DashboardToolbar({
 
   return (
     <FieldSet className="flex min-h-0 flex-1 flex-col gap-2">
-      <div
-        ref={scrollRef}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
-      >
-        {showSetup ? (
-          <DashboardGroupSetup active={showSetup} groupId={groupId} />
-        ) : (
-          <DashboardQuestionPrompt
-            key={`${question.id}-${sessionKey}`}
-            active={questionStarted}
-            question={question}
-            questionNumber={questionIndex + 1}
-            totalQuestions={getTotalQuestionCountForGroup(groupId)}
-            onComplete={() => setQuestionDisplayed(true)}
-          />
-        )}
-        {failed && solutionRevealReady ? (
-          <DashboardQuestionSolutionReveal
-            key={`${question.id}-solution-${sessionKey}`}
-            question={question}
-            showNext={hasNextQuestionInGroup(groupId, questionIndex)}
-            showFinalResult={isLastQuestionInGroup(groupId, questionIndex)}
-            onNext={handleNext}
-            onShowFinalResult={handleShowFinalResult}
-          />
-        ) : null}
-      </div>
+      {!promptCollapsed ? (
+        <div
+          ref={scrollRef}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        >
+          {showSetup ? (
+            <DashboardGroupSetup active={showSetup} groupId={groupId} mode="challenge" />
+          ) : (
+            <DashboardQuestionPrompt
+              key={`${question.id}-${sessionKey}`}
+              active={questionStarted}
+              question={question}
+              questionNumber={questionIndex + 1}
+              totalQuestions={getTotalQuestionCountForGroup(groupId)}
+              onComplete={() => setQuestionDisplayed(true)}
+            />
+          )}
+          {failed && solutionRevealReady ? (
+            <DashboardQuestionSolutionReveal
+              key={`${question.id}-solution-${sessionKey}`}
+              question={question}
+              showNext={hasNextQuestionInGroup(groupId, questionIndex)}
+              showFinalResult={isLastQuestionInGroup(groupId, questionIndex)}
+              onNext={handleNext}
+              onShowFinalResult={handleShowFinalResult}
+            />
+          ) : null}
+        </div>
+      ) : null}
       {failed ? null : (
       <div className="flex shrink-0 w-full items-end gap-4 pt-2">
         <div className="flex shrink-0 items-end gap-2">
+          <DashboardSessionModeBadge mode="challenge" className="mb-1.5" />
+          {onPromptCollapsedChange ? (
+            <DashboardPromptCollapseToggle
+              collapsed={promptCollapsed}
+              onCollapsedChange={onPromptCollapsedChange}
+            />
+          ) : null}
           <DashboardChallengeMinutesControl
             value={challengeMinutes}
             onChange={setChallengeMinutes}

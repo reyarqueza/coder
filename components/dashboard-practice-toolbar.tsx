@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { DashboardCheckAnswer } from "@/components/dashboard-check-answer";
 import { DashboardGroupSetup } from "@/components/dashboard-group-setup";
 import { DashboardQuestionPracticeView } from "@/components/dashboard-question-practice-view";
+import { DashboardPromptCollapseToggle } from "@/components/dashboard-prompt-collapse-toggle";
+import { DashboardSessionModeBadge } from "@/components/dashboard-session-mode-badge";
 import { FieldSet } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { pressStart2P } from "@/lib/fonts/press-start-2p";
@@ -29,12 +31,16 @@ type DashboardPracticeToolbarProps = {
   groupId: QuestionGroupId;
   onSetupActiveChange?: (active: boolean) => void;
   onBackToMenu: () => void;
+  promptCollapsed?: boolean;
+  onPromptCollapsedChange?: (collapsed: boolean) => void;
 };
 
 export function DashboardPracticeToolbar({
   groupId,
   onSetupActiveChange,
   onBackToMenu,
+  promptCollapsed = false,
+  onPromptCollapsedChange,
 }: DashboardPracticeToolbarProps) {
   const { workspaceReady } = useWorkspaceReady();
   const { webcontainer, status, setSelectedPath, refreshFiles } =
@@ -149,26 +155,35 @@ export function DashboardPracticeToolbar({
 
   return (
     <FieldSet className="flex min-h-0 flex-1 flex-col gap-2">
-      <div
-        ref={scrollRef}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
-      >
-        {showSetup ? (
-          <DashboardGroupSetup active={showSetup} groupId={groupId} />
-        ) : (
-          <DashboardQuestionPracticeView
-            key={`${question.id}-${sessionKey}`}
-            active={questionStarted}
-            question={question}
-            questionNumber={questionIndex + 1}
-            totalQuestions={totalQuestions}
-            showAnswer={showAnswer}
-            onQuestionComplete={handleQuestionComplete}
-            onAnswerComplete={handleAnswerComplete}
-          />
-        )}
-      </div>
+      {!promptCollapsed ? (
+        <div
+          ref={scrollRef}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        >
+          {showSetup ? (
+            <DashboardGroupSetup active={showSetup} groupId={groupId} mode="practice" />
+          ) : (
+            <DashboardQuestionPracticeView
+              key={`${question.id}-${sessionKey}`}
+              active={questionStarted}
+              question={question}
+              questionNumber={questionIndex + 1}
+              totalQuestions={totalQuestions}
+              showAnswer={showAnswer}
+              onQuestionComplete={handleQuestionComplete}
+              onAnswerComplete={handleAnswerComplete}
+            />
+          )}
+        </div>
+      ) : null}
       <div className="flex shrink-0 flex-wrap items-center gap-2 pt-2">
+        <DashboardSessionModeBadge mode="practice" />
+        {onPromptCollapsedChange ? (
+          <DashboardPromptCollapseToggle
+            collapsed={promptCollapsed}
+            onCollapsedChange={onPromptCollapsedChange}
+          />
+        ) : null}
         {!showSetup && showStartButton ? (
           <Button
             type="button"

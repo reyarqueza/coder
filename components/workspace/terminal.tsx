@@ -2,13 +2,15 @@
 
 import { useEffect, useRef } from "react";
 import { useTheme } from "next-themes";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import "@xterm/xterm/css/xterm.css";
 import { useWebContainer } from "@/components/workspace/webcontainer-provider";
 import { useWorkspaceReady } from "@/components/workspace/workspace-ready-provider";
-import { getWorkspacePathEnv } from "@/lib/webcontainer/setup-workspace";
 import { WorkspacePanel } from "@/components/workspace/workspace-panel";
+import { WorkspaceToolbarTooltip } from "@/components/workspace/workspace-toolbar-tooltip";
+import { getWorkspacePathEnv } from "@/lib/webcontainer/setup-workspace";
 import {
   getTerminalTheme,
   getWorkspaceMonoFontFamily,
@@ -19,7 +21,15 @@ import {
 } from "@/lib/workspace/colors";
 import { cn } from "@/lib/utils";
 
-export function TerminalPanel() {
+type TerminalPanelProps = {
+  minimized?: boolean;
+  onMinimizedChange?: (minimized: boolean) => void;
+};
+
+export function TerminalPanel({
+  minimized = false,
+  onMinimizedChange,
+}: TerminalPanelProps) {
   const { webcontainer, status } = useWebContainer();
   const { reportPanelReady, resetPanelReady } = useWorkspaceReady();
   const { resolvedTheme } = useTheme();
@@ -117,6 +127,15 @@ export function TerminalPanel() {
     };
   }, [webcontainer, status, reportPanelReady, resetPanelReady]);
 
+  useEffect(() => {
+    if (minimized || !fitAddonRef.current) return;
+
+    requestAnimationFrame(() => {
+      fitAddonRef.current?.fit();
+      syncWorkspaceUiFontSize();
+    });
+  }, [minimized]);
+
   if (status !== "ready") {
     return (
       <div className="flex h-full min-h-0 items-center justify-center text-sm text-muted-foreground">
@@ -126,7 +145,40 @@ export function TerminalPanel() {
   }
 
   return (
-    <WorkspacePanel title="Terminal" bodyClassName={cn(workspaceUi.bg, "relative min-h-0")}>
+    <WorkspacePanel
+      title="Terminal"
+      headerExtra={
+        onMinimizedChange ? (
+          <WorkspaceToolbarTooltip
+            label={minimized ? "Expand terminal" : "Minimize terminal"}
+          >
+            <button
+              type="button"
+              aria-expanded={!minimized}
+              aria-label={minimized ? "Expand terminal" : "Minimize terminal"}
+              className={cn(
+                "rounded p-1",
+                workspaceUi.textMuted,
+                workspaceUi.bgHover,
+                workspaceUi.hoverText,
+              )}
+              onClick={() => onMinimizedChange(!minimized)}
+            >
+              {minimized ? (
+                <ChevronUp className="size-3.5" />
+              ) : (
+                <ChevronDown className="size-3.5" />
+              )}
+            </button>
+          </WorkspaceToolbarTooltip>
+        ) : null
+      }
+      bodyClassName={cn(
+        workspaceUi.bg,
+        "relative min-h-0",
+        minimized && "hidden",
+      )}
+    >
       <div ref={containerRef} className="workspace-terminal-host" />
     </WorkspacePanel>
   );
