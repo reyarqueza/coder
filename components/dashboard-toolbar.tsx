@@ -20,6 +20,7 @@ import {
 } from "@/lib/questions/catalog";
 import { getDefaultChallengeMinutesForGroup } from "@/lib/questions/groups";
 import type { QuestionGroupId } from "@/lib/questions/types";
+import { isReactAppGroup } from "@/lib/questions/react-app-groups";
 import { seedQuestionStarterFile } from "@/lib/questions/starter-files";
 import { primeTypewriterAudio, setTypewriterAudioEnabled } from "@/lib/beepbox/play-typewriter-blip";
 import {
@@ -80,19 +81,19 @@ export function DashboardToolbar({
     (failed || solutionComplete) && isLastQuestionInGroup(groupId, questionIndex);
   const showStartButton = questionIndex === 0 && !questionStarted;
   const challengeActive = started && !failed && !solutionComplete;
-  const isReactHooksGroup = groupId === "react-hooks";
-  const showSetup = isReactHooksGroup && !questionStarted;
+  const isReactAppGroupSelected = isReactAppGroup(groupId);
+  const showSetup = isReactAppGroupSelected && !questionStarted;
 
   useEffect(() => {
     onSetupActiveChange?.(showSetup);
   }, [showSetup, onSetupActiveChange]);
 
   useEffect(() => {
-    if (isReactHooksGroup && showSetup) {
+    if (isReactAppGroupSelected && showSetup) {
       primeTypewriterAudio();
       setTypewriterAudioEnabled(true);
     }
-  }, [isReactHooksGroup, showSetup]);
+  }, [isReactAppGroupSelected, showSetup]);
 
   useEffect(() => {
     if (!started) {
@@ -217,7 +218,7 @@ export function DashboardToolbar({
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
       >
         {showSetup ? (
-          <DashboardGroupSetup active={showSetup} />
+          <DashboardGroupSetup active={showSetup} groupId={groupId} />
         ) : (
           <DashboardQuestionPrompt
             key={`${question.id}-${sessionKey}`}

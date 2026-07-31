@@ -9,6 +9,7 @@ import { DashboardQuizResults } from "@/components/dashboard-quiz-results";
 import { DashboardToolbar } from "@/components/dashboard-toolbar";
 import { getTotalQuestionCountForGroup } from "@/lib/questions/catalog";
 import { getQuestionGroupById } from "@/lib/questions/groups";
+import { isReactAppGroup } from "@/lib/questions/react-app-groups";
 import type { QuestionGroupId } from "@/lib/questions/types";
 import type { SessionMode } from "@/lib/session/mode";
 import { resetTypewriterAudio } from "@/lib/beepbox/play-typewriter-blip";
@@ -62,7 +63,7 @@ function DashboardContent({ initialChallengeMinutes }: DashboardPageClientProps)
 
   function handleSelectGroup(groupId: QuestionGroupId) {
     setSelectedGroupId(groupId);
-    setSetupActive(groupId === "react-hooks");
+    setSetupActive(isReactAppGroup(groupId));
     setPhase("quiz");
     setQuizKey((current) => current + 1);
   }
