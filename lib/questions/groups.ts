@@ -58,6 +58,18 @@ export const QUESTION_GROUPS: QuestionGroup[] = [
       "react-use-reducer",
     ],
   },
+  {
+    id: "react-spa-products-category-page",
+    label: "React SPA Products Category Page",
+    description:
+      "Build a product category page — fetch, filter, sort, and summarize client-side data",
+    defaultChallengeMinutes: 10,
+    questionIds: [
+      "react-spa-category-fetch-products",
+      "react-spa-category-filter-sort",
+      "react-spa-category-summary",
+    ],
+  },
 ];
 
 export function getAllQuestionGroups(): QuestionGroup[] {

@@ -49,7 +49,8 @@ export type QuestionGroupId =
   | "search-and-sort"
   | "aggregation-and-collections"
   | "functional-javascript"
-  | "react-hooks";
+  | "react-hooks"
+  | "react-spa-products-category-page";
 
 export type QuestionGroup = {
   id: QuestionGroupId;

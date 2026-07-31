@@ -1268,6 +1268,602 @@ export default function App() {
       },
     ],
   },
+  {
+    id: "react-spa-category-fetch-products",
+    sections: [
+      {
+        type: "text",
+        content:
+          'Fetch products from https://dummyjson.com/products?limit=100 when the component mounts using useEffect and fetch. Track loading, error, and products with useState. While loading, show an element with data-testid="loading". On error, show data-testid="error" and a Retry button that re-fetches. On success, map products to shadcn Card components (import Card, CardHeader, CardTitle, CardContent from @/components/ui/card) — each card shows a product thumbnail image, title, and price with data-testid="product-item".',
+      },
+      {
+        type: "text",
+        content: REACT_SOLUTION_INSTRUCTION,
+      },
+    ],
+    validation: {
+      type: "react-preview",
+      appDir: "my-app",
+      checks: [
+        {
+          kind: "file-contains",
+          path: "my-app/src/App.jsx",
+          patterns: [
+            "useEffect(",
+            "fetch(",
+            "useState(",
+            ".map(",
+            'data-testid="loading"',
+            'data-testid="error"',
+            'data-testid="product-item"',
+            "<Card",
+            "CardTitle",
+            "product.thumbnail",
+            "product-image",
+          ],
+        },
+      ],
+    },
+    solution: [
+      {
+        type: "text",
+        content:
+          "Use useEffect with a retry counter in the dependency array so Retry re-runs the fetch. Map each product to a shadcn Card with a thumbnail image (product.thumbnail), title, and price.",
+      },
+      {
+        type: "code",
+        content: `import { useEffect, useState } from 'react';
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+
+const API_URL = 'https://dummyjson.com/products?limit=100';
+
+export default function App() {
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [retryCount, setRetryCount] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadProducts() {
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await fetch(API_URL);
+        if (!res.ok) throw new Error('Failed to fetch products');
+        const data = await res.json();
+        if (!cancelled) setProducts(data.products);
+      } catch (err) {
+        if (!cancelled) setError(err.message);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    loadProducts();
+    return () => {
+      cancelled = true;
+    };
+  }, [retryCount]);
+
+  if (loading) {
+    return <div data-testid="loading">Loading products…</div>;
+  }
+
+  if (error) {
+    return (
+      <div data-testid="error">
+        <p>{error}</p>
+        <button type="button" onClick={() => setRetryCount((c) => c + 1)}>
+          Retry
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="product-grid page">
+      {products.map((product) => (
+        <Card key={product.id} data-testid="product-item">
+          <CardHeader>
+            <CardTitle>{product.title}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <img
+              src={product.thumbnail}
+              alt={product.title}
+              className="product-image"
+            />
+            <p className="price">\${product.price.toFixed(2)}</p>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+}`,
+      },
+    ],
+  },
+  {
+    id: "react-spa-category-filter-sort",
+    sections: [
+      {
+        type: "text",
+        content:
+          'Build on the fetch pattern from the previous question. Add a category dropdown (data-testid="category-select") with options derived from unique product categories plus "All". Add a controlled search input (data-testid="search-input") that filters by title (case-insensitive). Add a sort dropdown (data-testid="sort-select") with price low→high, price high→low, and rating high→low — sort a copied array without mutating the original. Map filtered/sorted products to shadcn Card components with thumbnail images in a responsive grid. Show data-testid="empty-state" when no products match.',
+      },
+      {
+        type: "text",
+        content: REACT_SOLUTION_INSTRUCTION,
+      },
+    ],
+    validation: {
+      type: "react-preview",
+      appDir: "my-app",
+      checks: [
+        {
+          kind: "file-contains",
+          path: "my-app/src/App.jsx",
+          patterns: [
+            ".filter(",
+            ".sort(",
+            'data-testid="category-select"',
+            'data-testid="search-input"',
+            'data-testid="sort-select"',
+            'data-testid="empty-state"',
+            "<Card",
+            "CardContent",
+            "product.thumbnail",
+            "product-image",
+          ],
+        },
+      ],
+    },
+    solution: [
+      {
+        type: "text",
+        content:
+          "Derive categories from products with [...new Set(products.map(p => p.category))]. Chain filter for category and search, then spread into a new array before sort. Render each product in a shadcn Card with thumbnail, title, price, and rating.",
+      },
+      {
+        type: "code",
+        content: `import { useEffect, useMemo, useState } from 'react';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+
+const API_URL = 'https://dummyjson.com/products?limit=100';
+
+function ProductCard({ product }) {
+  return (
+    <Card data-testid="product-item">
+      <CardHeader>
+        <CardTitle>{product.title}</CardTitle>
+        <CardDescription>{product.category}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <img
+          src={product.thumbnail}
+          alt={product.title}
+          className="product-image"
+        />
+        <p className="price">\${product.price.toFixed(2)}</p>
+      </CardContent>
+      <CardFooter>★ {product.rating}</CardFooter>
+    </Card>
+  );
+}
+
+export default function App() {
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [retryCount, setRetryCount] = useState(0);
+  const [category, setCategory] = useState('All');
+  const [search, setSearch] = useState('');
+  const [sortBy, setSortBy] = useState('price-asc');
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadProducts() {
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await fetch(API_URL);
+        if (!res.ok) throw new Error('Failed to fetch products');
+        const data = await res.json();
+        if (!cancelled) setProducts(data.products);
+      } catch (err) {
+        if (!cancelled) setError(err.message);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    loadProducts();
+    return () => {
+      cancelled = true;
+    };
+  }, [retryCount]);
+
+  const categories = useMemo(
+    () => ['All', ...new Set(products.map((p) => p.category))],
+    [products],
+  );
+
+  const visibleProducts = useMemo(() => {
+    let result = products.filter((product) => {
+      const matchesCategory =
+        category === 'All' || product.category === category;
+      const matchesSearch = product.title
+        .toLowerCase()
+        .includes(search.toLowerCase());
+      return matchesCategory && matchesSearch;
+    });
+
+    result = [...result].sort((a, b) => {
+      if (sortBy === 'price-asc') return a.price - b.price;
+      if (sortBy === 'price-desc') return b.price - a.price;
+      return b.rating - a.rating;
+    });
+
+    return result;
+  }, [products, category, search, sortBy]);
+
+  if (loading) {
+    return <div data-testid="loading">Loading products…</div>;
+  }
+
+  if (error) {
+    return (
+      <div data-testid="error">
+        <p>{error}</p>
+        <button type="button" onClick={() => setRetryCount((c) => c + 1)}>
+          Retry
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="page">
+      <select
+        data-testid="category-select"
+        value={category}
+        onChange={(e) => setCategory(e.target.value)}
+      >
+        {categories.map((cat) => (
+          <option key={cat} value={cat}>
+            {cat}
+          </option>
+        ))}
+      </select>
+
+      <input
+        data-testid="search-input"
+        type="text"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder="Search products"
+      />
+
+      <select
+        data-testid="sort-select"
+        value={sortBy}
+        onChange={(e) => setSortBy(e.target.value)}
+      >
+        <option value="price-asc">Price: low to high</option>
+        <option value="price-desc">Price: high to low</option>
+        <option value="rating-desc">Rating: high to low</option>
+      </select>
+
+      {visibleProducts.length === 0 ? (
+        <div data-testid="empty-state">No products match your filters.</div>
+      ) : (
+        <div className="product-grid">
+          {visibleProducts.map((product) => (
+            <ProductCard key={product.id} product={product} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}`,
+      },
+    ],
+  },
+  {
+    id: "react-spa-category-summary",
+    sections: [
+      {
+        type: "text",
+        content:
+          'Build the full category page: fetch products, handle loading/error/empty states, category filter, search, and sort. Render products as shadcn Card components with thumbnail images in a paginated grid. Use reduce to display total inventory value (price × stock) for currently visible products in data-testid="summary-value" formatted as currency. Add a controlled min-price input (data-testid="min-price-input") — validate it is >= 0 and show data-testid="min-price-error" when invalid; only apply the filter when valid. Paginate 12 products per page with data-testid="page-prev", data-testid="page-next", and data-testid="page-info" showing "Page X of Y".',
+      },
+      {
+        type: "text",
+        content: REACT_SOLUTION_INSTRUCTION,
+      },
+    ],
+    validation: {
+      type: "react-preview",
+      appDir: "my-app",
+      checks: [
+        {
+          kind: "file-contains",
+          path: "my-app/src/App.jsx",
+          patterns: [
+            ".reduce(",
+            'data-testid="summary-value"',
+            'data-testid="min-price-input"',
+            'data-testid="min-price-error"',
+            'data-testid="page-prev"',
+            'data-testid="page-next"',
+            "<Card",
+            "CardFooter",
+            "product.thumbnail",
+            "product-image",
+          ],
+        },
+      ],
+    },
+    solution: [
+      {
+        type: "text",
+        content:
+          "Filter first, then reduce over the filtered list for total inventory value. Reset page to 1 when filters change. Render paginated products as shadcn Cards. Validate minPrice on change — show error if the value is negative.",
+      },
+      {
+        type: "code",
+        content: `import { useEffect, useMemo, useState } from 'react';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+
+const API_URL = 'https://dummyjson.com/products?limit=100';
+const PAGE_SIZE = 12;
+
+function formatCurrency(value) {
+  return value.toLocaleString('en-US', {
+    style: 'currency',
+    currency: 'USD',
+  });
+}
+
+function ProductCard({ product }) {
+  return (
+    <Card data-testid="product-item">
+      <CardHeader>
+        <CardTitle>{product.title}</CardTitle>
+        <CardDescription>{product.category}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <img
+          src={product.thumbnail}
+          alt={product.title}
+          className="product-image"
+        />
+        <p className="price">\${product.price.toFixed(2)}</p>
+        <p className="text-muted">Stock: {product.stock}</p>
+      </CardContent>
+      <CardFooter>★ {product.rating}</CardFooter>
+    </Card>
+  );
+}
+
+export default function App() {
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [retryCount, setRetryCount] = useState(0);
+  const [category, setCategory] = useState('All');
+  const [search, setSearch] = useState('');
+  const [sortBy, setSortBy] = useState('price-asc');
+  const [minPrice, setMinPrice] = useState('');
+  const [minPriceError, setMinPriceError] = useState('');
+  const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadProducts() {
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await fetch(API_URL);
+        if (!res.ok) throw new Error('Failed to fetch products');
+        const data = await res.json();
+        if (!cancelled) setProducts(data.products);
+      } catch (err) {
+        if (!cancelled) setError(err.message);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    loadProducts();
+    return () => {
+      cancelled = true;
+    };
+  }, [retryCount]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [category, search, sortBy, minPrice]);
+
+  const categories = useMemo(
+    () => ['All', ...new Set(products.map((p) => p.category))],
+    [products],
+  );
+
+  const minPriceValid = minPrice === '' || Number(minPrice) >= 0;
+  const minPriceNumber = minPrice === '' ? 0 : Number(minPrice);
+
+  const filteredProducts = useMemo(() => {
+    let result = products.filter((product) => {
+      const matchesCategory =
+        category === 'All' || product.category === category;
+      const matchesSearch = product.title
+        .toLowerCase()
+        .includes(search.toLowerCase());
+      const matchesMinPrice =
+        !minPriceValid || minPrice === '' || product.price >= minPriceNumber;
+      return matchesCategory && matchesSearch && matchesMinPrice;
+    });
+
+    return [...result].sort((a, b) => {
+      if (sortBy === 'price-asc') return a.price - b.price;
+      if (sortBy === 'price-desc') return b.price - a.price;
+      return b.rating - a.rating;
+    });
+  }, [products, category, search, sortBy, minPrice, minPriceValid, minPriceNumber]);
+
+  const totalInventoryValue = useMemo(
+    () =>
+      filteredProducts.reduce(
+        (sum, product) => sum + product.price * product.stock,
+        0,
+      ),
+    [filteredProducts],
+  );
+
+  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pageProducts = filteredProducts.slice(
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE,
+  );
+
+  function handleMinPriceChange(event) {
+    const value = event.target.value;
+    setMinPrice(value);
+    if (value !== '' && Number(value) < 0) {
+      setMinPriceError('Minimum price must be 0 or greater');
+    } else {
+      setMinPriceError('');
+    }
+  }
+
+  if (loading) {
+    return <div data-testid="loading">Loading products…</div>;
+  }
+
+  if (error) {
+    return (
+      <div data-testid="error">
+        <p>{error}</p>
+        <button type="button" onClick={() => setRetryCount((c) => c + 1)}>
+          Retry
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="page">
+      <select
+        data-testid="category-select"
+        value={category}
+        onChange={(e) => setCategory(e.target.value)}
+      >
+        {categories.map((cat) => (
+          <option key={cat} value={cat}>
+            {cat}
+          </option>
+        ))}
+      </select>
+
+      <input
+        data-testid="search-input"
+        type="text"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder="Search products"
+      />
+
+      <select
+        data-testid="sort-select"
+        value={sortBy}
+        onChange={(e) => setSortBy(e.target.value)}
+      >
+        <option value="price-asc">Price: low to high</option>
+        <option value="price-desc">Price: high to low</option>
+        <option value="rating-desc">Rating: high to low</option>
+      </select>
+
+      <label>
+        Min price
+        <input
+          data-testid="min-price-input"
+          type="number"
+          value={minPrice}
+          onChange={handleMinPriceChange}
+        />
+      </label>
+      {minPriceError ? (
+        <p data-testid="min-price-error">{minPriceError}</p>
+      ) : null}
+
+      <p data-testid="summary-value">
+        Total inventory value: {formatCurrency(totalInventoryValue)}
+      </p>
+
+      {filteredProducts.length === 0 ? (
+        <div data-testid="empty-state">No products match your filters.</div>
+      ) : (
+        <>
+          <div className="product-grid">
+            {pageProducts.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+
+          <div className="pagination">
+            <button
+              type="button"
+              data-testid="page-prev"
+              disabled={safePage <= 1}
+              onClick={() => setPage((p) => p - 1)}
+            >
+              Prev
+            </button>
+            <span data-testid="page-info">
+              Page {safePage} of {totalPages}
+            </span>
+            <button
+              type="button"
+              data-testid="page-next"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage((p) => p + 1)}
+            >
+              Next
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}`,
+      },
+    ],
+  },
 ];
 
 export function getQuestionById(id: string): CodingQuestion | undefined {

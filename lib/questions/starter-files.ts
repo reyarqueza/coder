@@ -1,4 +1,5 @@
 import type { CodingQuestion } from "@/lib/questions/types";
+import { withReactSpaShadcnFiles } from "@/lib/questions/react-spa-shadcn-files";
 import type { WebContainer } from "@webcontainer/api";
 
 type StarterFileSpec = { path: string; content: string };
@@ -396,6 +397,243 @@ export default function App() {
 `,
       },
     ],
+  },
+
+  "react-spa-category-fetch-products": {
+    files: withReactSpaShadcnFiles([
+      {
+        path: "my-app/src/App.jsx",
+        content: `import { useEffect, useState } from 'react';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+
+const API_URL = 'https://dummyjson.com/products?limit=100';
+
+export default function App() {
+  // track products, loading, and error with useState
+  // fetch products in useEffect on mount
+  // show loading, error (with Retry), or map products to shadcn Cards with thumbnail, title, and price
+
+  return (
+    <div className="page">
+      {/* your code here */}
+    </div>
+  );
+}
+`,
+      },
+    ]),
+  },
+
+  "react-spa-category-filter-sort": {
+    files: withReactSpaShadcnFiles([
+      {
+        path: "my-app/src/App.jsx",
+        content: `import { useEffect, useState } from 'react';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+
+const API_URL = 'https://dummyjson.com/products?limit=100';
+
+export default function App() {
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [retryCount, setRetryCount] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadProducts() {
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await fetch(API_URL);
+        if (!res.ok) throw new Error('Failed to fetch products');
+        const data = await res.json();
+        if (!cancelled) setProducts(data.products);
+      } catch (err) {
+        if (!cancelled) setError(err.message);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    loadProducts();
+    return () => {
+      cancelled = true;
+    };
+  }, [retryCount]);
+
+  if (loading) {
+    return <div data-testid="loading">Loading products…</div>;
+  }
+
+  if (error) {
+    return (
+      <div data-testid="error">
+        <p>{error}</p>
+        <button type="button" onClick={() => setRetryCount((c) => c + 1)}>
+          Retry
+        </button>
+      </div>
+    );
+  }
+
+  // Add category dropdown, search input, sort dropdown
+  // filter and sort products, map to shadcn Cards, show empty state when none match
+
+  return (
+    <div className="page">
+      {/* your filter/sort controls and product card grid here */}
+    </div>
+  );
+}
+`,
+      },
+    ]),
+  },
+
+  "react-spa-category-summary": {
+    files: withReactSpaShadcnFiles([
+      {
+        path: "my-app/src/App.jsx",
+        content: `import { useEffect, useMemo, useState } from 'react';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+
+const API_URL = 'https://dummyjson.com/products?limit=100';
+const PAGE_SIZE = 12;
+
+export default function App() {
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [retryCount, setRetryCount] = useState(0);
+  const [category, setCategory] = useState('All');
+  const [search, setSearch] = useState('');
+  const [sortBy, setSortBy] = useState('price-asc');
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadProducts() {
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await fetch(API_URL);
+        if (!res.ok) throw new Error('Failed to fetch products');
+        const data = await res.json();
+        if (!cancelled) setProducts(data.products);
+      } catch (err) {
+        if (!cancelled) setError(err.message);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    loadProducts();
+    return () => {
+      cancelled = true;
+    };
+  }, [retryCount]);
+
+  const categories = useMemo(
+    () => ['All', ...new Set(products.map((p) => p.category))],
+    [products],
+  );
+
+  const visibleProducts = useMemo(() => {
+    let result = products.filter((product) => {
+      const matchesCategory =
+        category === 'All' || product.category === category;
+      const matchesSearch = product.title
+        .toLowerCase()
+        .includes(search.toLowerCase());
+      return matchesCategory && matchesSearch;
+    });
+
+    return [...result].sort((a, b) => {
+      if (sortBy === 'price-asc') return a.price - b.price;
+      if (sortBy === 'price-desc') return b.price - a.price;
+      return b.rating - a.rating;
+    });
+  }, [products, category, search, sortBy]);
+
+  if (loading) {
+    return <div data-testid="loading">Loading products…</div>;
+  }
+
+  if (error) {
+    return (
+      <div data-testid="error">
+        <p>{error}</p>
+        <button type="button" onClick={() => setRetryCount((c) => c + 1)}>
+          Retry
+        </button>
+      </div>
+    );
+  }
+
+  // Add min-price input with validation, reduce summary, pagination, and shadcn product cards
+
+  return (
+    <div className="page">
+      <select
+        data-testid="category-select"
+        value={category}
+        onChange={(e) => setCategory(e.target.value)}
+      >
+        {categories.map((cat) => (
+          <option key={cat} value={cat}>
+            {cat}
+          </option>
+        ))}
+      </select>
+
+      <input
+        data-testid="search-input"
+        type="text"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder="Search products"
+      />
+
+      <select
+        data-testid="sort-select"
+        value={sortBy}
+        onChange={(e) => setSortBy(e.target.value)}
+      >
+        <option value="price-asc">Price: low to high</option>
+        <option value="price-desc">Price: high to low</option>
+        <option value="rating-desc">Rating: high to low</option>
+      </select>
+
+      {/* add summary-value, min-price-input, pagination, empty state, and Card grid */}
+    </div>
+  );
+}
+`,
+      },
+    ]),
   },
 };
 
